@@ -1,1 +1,9 @@
-DELETE  http://localhost:5216/games/1
+POST http://localhost:5216/games
+Content-Type: application/json
+
+{
+    "name": "FC Online",
+    "genre": "Fighting",
+    "price": 50.25,
+    "releaseDate": "2027-12-26"
+}
