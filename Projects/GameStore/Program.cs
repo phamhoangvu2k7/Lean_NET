@@ -2,12 +2,9 @@ using GameStore.Api;
 using GameStore.data;
 
 var builder = WebApplication.CreateBuilder(args);
+
 builder.Services.AddValidation();
-
-var connectionString = builder.Configuration.GetConnectionString("GameStore")
-    ?? throw new InvalidOperationException("Connection string 'GameStore' not found.");
-
-builder.Services.AddSqlServer<GameStoreContext>(connectionString);
+builder.AddGameStoreDb();
 
 var app = builder.Build();
 

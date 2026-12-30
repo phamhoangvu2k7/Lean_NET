@@ -12,4 +12,29 @@ public static class DataExtensions
         var dbContext = scope.ServiceProvider.GetRequiredService<GameStoreContext>();
         dbContext.Database.Migrate();
     }
+
+    public static void AddGameStoreDb(this WebApplicationBuilder builder)
+    {
+        var connectionString = builder.Configuration.GetConnectionString("GameStore")
+            ?? throw new InvalidOperationException("Connection string 'GameStore' not found.");
+
+        builder.Services.AddSqlServer<GameStoreContext>(
+            connectionString,
+            optionsAction: options => options.UseSeeding((context, _) =>
+            {
+                if (!context.Set<Genres>().Any())
+                {
+                    context.Set<Genres>().AddRange(
+                        new Genres { Name = "Fighting" },
+                        new Genres { Name = "RPG" },
+                        new Genres { Name = "Platformer" },
+                        new Genres { Name = "Racing" },
+                        new Genres { Name = "Sports" }
+                    );
+                    context.SaveChanges();
+                }
+            })
+        );
+    }
+
 }
