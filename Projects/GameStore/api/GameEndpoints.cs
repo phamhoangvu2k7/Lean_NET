@@ -1,6 +1,7 @@
 using GameStore.data;
 using GameStore.Dtos;
 using GameStore.models;
+using Microsoft.EntityFrameworkCore;
 
 namespace GameStore.Api;
 
@@ -29,17 +30,36 @@ public static class GameEndpoints
     {
         var group = app.MapGroup("/games");
 
-        group.MapGet("/", () => games);
+        group.MapGet("/", async (GameStoreContext dbContext)
+            => await dbContext.Games
+                              .Include(game => game.Genre)
+                              .Select(game => new GameDto(
+                                game.Id,
+                                game.Name,
+                                game.Genre!.Name,
+                                game.Price,
+                                game.ReleaseDate
+                            ))
+                            .AsNoTracking()
+                            .ToListAsync());
 
-        group.MapGet("/{id}", (int id) =>
+        group.MapGet("/{id}", async (int id, GameStoreContext dbContext) =>
         {
-            var game = games.Find(game => game.Id == id);
+            var game = await dbContext.Games.FindAsync(id);
 
-            return game is null ? Results.NotFound() : Results.Ok(game);
+            return game is null ? Results.NotFound() : Results.Ok(
+                new GameDetailsDto(
+                    game.Id,
+                    game.Name,
+                    game.GenreId,
+                    game.Price,
+                    game.ReleaseDate
+                )
+            );
         })
         .WithName(GetGameEndpointName);
 
-        group.MapPost("/", (CreateGameDto newGame, GameStoreContext dbContext) =>
+        group.MapPost("/", async (CreateGameDto newGame, GameStoreContext dbContext) =>
         {
             Game game = new()
             {
@@ -50,7 +70,7 @@ public static class GameEndpoints
             };
 
             dbContext.Games.Add(game);
-            dbContext.SaveChanges();
+            await dbContext.SaveChangesAsync();
 
             GameDetailsDto gameDto = new(
                 game.Id,
@@ -63,26 +83,27 @@ public static class GameEndpoints
             return Results.CreatedAtRoute(GetGameEndpointName, new { id = gameDto.Id }, gameDto);
         });
 
-        group.MapPut("/{id}", (int id, UpdateGameDto updateGameDto) =>
+        group.MapPut("/{id}", async (int id, UpdateGameDto updateGameDto, GameStoreContext dbContext) =>
         {
-            var index = games.FindIndex(game => game.Id == id);
+            var existingGame = await dbContext.Games.FindAsync(id);
 
-            if (index == -1) return Results.NotFound();
+            if (existingGame is null) return Results.NotFound();
 
-            games[index] = new GameDto(
-                id,
-                updateGameDto.Name,
-                updateGameDto.Genre,
-                updateGameDto.Price,
-                updateGameDto.ReleaseDate
-            );
+            existingGame.Name = updateGameDto.Name;
+            existingGame.GenreId = updateGameDto.GenreId;
+            existingGame.Price = updateGameDto.Price;
+            existingGame.ReleaseDate = updateGameDto.ReleaseDate;
+
+            await dbContext.SaveChangesAsync();
 
             return Results.NoContent();
         });
 
-        group.MapDelete("/{id}", (int id) =>
+        group.MapDelete("/{id}", async (int id, GameStoreContext dbContext) =>
         {
-            games.RemoveAll(game => game.Id == id);
+            await dbContext.Games
+                           .Where(game => game.Id == id)
+                           .ExecuteDeleteAsync();
 
             return Results.NoContent();
         });

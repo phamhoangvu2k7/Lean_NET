@@ -2,8 +2,14 @@ POST http://localhost:5216/games
 Content-Type: application/json
 
 {
-    "name": "FC Mobile",
+    "name": "Test Game",
     "genreId": 5,
-    "price": 50.25,
+    "price": 55.25,
     "releaseDate": "2027-12-26"
 }
+###
+GET http://localhost:5216/games/1
+###
+GET http://localhost:5216/games
+###
+DELETE http://localhost:5216/games/3
