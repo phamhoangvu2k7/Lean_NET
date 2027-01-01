@@ -1,3 +1,4 @@
+using GameStore.api;
 using GameStore.Api;
 using GameStore.data;
 
@@ -9,6 +10,8 @@ builder.AddGameStoreDb();
 var app = builder.Build();
 
 app.MapGamesEndpoints();
+
+app.MapGenreEndpoints();
 
 app.MigrateDb();
 
